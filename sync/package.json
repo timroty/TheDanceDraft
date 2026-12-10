@@ -9,8 +9,8 @@
     "seed": "node --env-file=.env scripts/seed-tournament.js"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.49.1",
-    "node-cron": "^3.0.3",
+    "@supabase/supabase-js": "^2.120.0",
+    "node-cron": "^4.6.0",
     "node-fetch": "^3.3.2"
   }
 }

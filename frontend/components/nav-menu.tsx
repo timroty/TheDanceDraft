@@ -25,6 +25,7 @@ export function NavMenu({ isAuthenticated }: NavMenuProps) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Keep theme-dependent UI hidden until hydration.
     setMounted(true);
   }, []);
 
