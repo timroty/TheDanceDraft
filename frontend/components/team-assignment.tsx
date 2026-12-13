@@ -62,7 +62,7 @@ export function TeamAssignment({
   }
 
   async function handleAssign(playerId: string, team: Team) {
-    const tempId = `temp-${Date.now()}`;
+    const tempId = `temp-${crypto.randomUUID()}`;
     const newAssignment: Assignment = {
       league_season_player_id: tempId,
       league_player_id: playerId,

@@ -27,8 +27,8 @@ function RoundColumn({
   const showRegionHeaders = round <= 4;
 
   return (
-    <div className="w-full min-w-full flex-shrink-0 snap-start px-4 py-2 overflow-y-auto">
-      <div className="sticky top-0 bg-background/95 backdrop-blur-sm pb-2 mb-2 border-b border-border z-10">
+    <div className="w-full min-w-full shrink-0 snap-start px-4 py-2 overflow-y-auto">
+      <div className="sticky top-0 bg-background/95 backdrop-blur-xs pb-2 mb-2 border-b border-border z-10">
         <h3 className="text-sm font-semibold">{ROUND_NAMES[round]}</h3>
       </div>
       <div className="flex flex-col gap-3">

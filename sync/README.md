@@ -135,7 +135,7 @@ All three phases are idempotent — already-existing rows are skipped, not overw
 
 ### Standalone with Node.js
 
-Requires Node.js 20+.
+Use Node.js 26 LTS.
 
 ```sh
 cd sync

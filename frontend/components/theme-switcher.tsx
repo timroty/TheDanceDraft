@@ -18,6 +18,7 @@ const ThemeSwitcher = () => {
 
   // useEffect only runs on the client, so now we can safely show the UI
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Keep theme-dependent UI hidden until hydration.
     setMounted(true);
   }, []);
 

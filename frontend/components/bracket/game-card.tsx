@@ -90,7 +90,7 @@ export function GameCard({ game, className }: { game: GameData; className?: stri
       "rounded border border-border bg-card text-card-foreground",
       isInProgress
         ? "shadow-[0_0_8px_rgba(239,68,68,0.5)]"
-        : "shadow-sm",
+        : "shadow-xs",
       className ?? "w-52"
     )}>
       <TeamRow
