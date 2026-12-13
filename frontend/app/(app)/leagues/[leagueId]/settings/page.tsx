@@ -1,9 +1,8 @@
 import { LeaguePlayerSettingsForm } from "./league-player-settings-form";
-import { Button } from "@/components/ui/button";
+import { LeagueHeader } from "@/components/league-header";
+import { getMemberships, MembershipLoadError } from "@/lib/player-leagues";
 import { createClient } from "@/lib/supabase/server";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { Suspense } from "react";
 
 async function LeaguePlayerSettingsContent({
@@ -12,22 +11,31 @@ async function LeaguePlayerSettingsContent({
   params: Promise<{ leagueId: string }>;
 }) {
   const { leagueId } = await params;
-  const supabase = await createClient();
+  const league = await getMemberships()
+    .then((memberships) => memberships.find((member) => member.leagueId === leagueId))
+    .catch((error: unknown) => {
+      if (!(error instanceof MembershipLoadError)) throw error;
+      return null;
+    });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  if (league === null) {
+    return <p role="status">Player settings are unavailable.</p>;
+  }
 
-  if (!user) {
+  if (!league) {
     redirect(`/leagues/${leagueId}`);
   }
 
-  const { data: leaguePlayer } = await supabase
+  const supabase = await createClient();
+  const { data: leaguePlayer, error } = await supabase
     .from("league_player")
     .select("id, name, profile_pic")
-    .eq("user_id", user.id)
-    .eq("league_id", leagueId)
-    .single();
+    .eq("id", league.playerId)
+    .maybeSingle();
+
+  if (error) {
+    return <p role="status">Player settings are unavailable.</p>;
+  }
 
   if (!leaguePlayer) {
     redirect(`/leagues/${leagueId}`);
@@ -35,15 +43,8 @@ async function LeaguePlayerSettingsContent({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
-          <Link href={`/leagues/${leagueId}`}>
-            <ArrowLeft className="size-5" />
-          </Link>
-        </Button>
-        <h1 className="text-2xl font-bold">Player Settings</h1>
-      </div>
-      <LeaguePlayerSettingsForm leaguePlayer={leaguePlayer} />
+      <LeagueHeader league={league} active="settings" />
+      <LeaguePlayerSettingsForm key={league.playerId} leaguePlayer={leaguePlayer} />
     </div>
   );
 }

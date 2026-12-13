@@ -121,22 +121,23 @@ export function LeaguePlayerSettingsForm({
     }
   }
 
-  return (
-    <form onSubmit={handleSave} className="flex flex-col gap-6 max-w-sm">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="display-name">Display name</Label>
-        <Input
-          id="display-name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={100}
-          disabled={saving}
-        />
-        {nameError && (
-          <p className="text-sm text-destructive">{nameError}</p>
-        )}
-      </div>
+  const initials = leaguePlayer.name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0])
+    .join("")
+    .toLocaleUpperCase();
 
+  return (
+    <form
+      onSubmit={handleSave}
+      aria-labelledby="player-settings-heading"
+      className="flex max-w-sm flex-col gap-6"
+    >
+      <h2 id="player-settings-heading" className="text-lg font-semibold">
+        Player settings
+      </h2>
       <div className="flex flex-col gap-2">
         <Label htmlFor="profile-pic">Profile picture</Label>
         {leaguePlayer.profile_pic ? (
@@ -147,8 +148,12 @@ export function LeaguePlayerSettingsForm({
             className="size-20 rounded-full object-cover"
           />
         ) : (
-          <div className="size-20 rounded-full bg-muted flex items-center justify-center text-muted-foreground text-xs">
-            No photo
+          <div
+            role="img"
+            aria-label={`Profile initials for ${leaguePlayer.name}`}
+            className="flex size-20 items-center justify-center rounded-full bg-muted text-xl font-semibold text-muted-foreground"
+          >
+            {initials}
           </div>
         )}
         <Input
@@ -158,9 +163,27 @@ export function LeaguePlayerSettingsForm({
           onChange={handleFileChange}
           ref={fileInputRef}
           disabled={saving}
+          aria-invalid={Boolean(fileError)}
+          aria-describedby={fileError ? "profile-pic-error" : undefined}
         />
         {fileError && (
-          <p className="text-sm text-destructive">{fileError}</p>
+          <p id="profile-pic-error" role="alert" className="text-sm text-destructive">{fileError}</p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="display-name">Display name</Label>
+        <Input
+          id="display-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={100}
+          disabled={saving}
+          aria-invalid={Boolean(nameError)}
+          aria-describedby={nameError ? "display-name-error" : undefined}
+        />
+        {nameError && (
+          <p id="display-name-error" role="alert" className="text-sm text-destructive">{nameError}</p>
         )}
       </div>
 
