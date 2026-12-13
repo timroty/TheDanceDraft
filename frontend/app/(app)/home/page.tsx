@@ -1,5 +1,7 @@
 import { HomeGames, HomeRefresh, HomeRetry } from "@/components/home-games";
-import { SeasonRows } from "@/components/season-rows";
+import { AnnouncedFallback } from "@/components/loading-announcements";
+import { HomeGamesSkeleton, HomePageSkeleton } from "@/components/loading-skeletons";
+import { SeasonRows, SeasonRowsSkeleton } from "@/components/season-rows";
 import { getHomeGames } from "@/lib/home-games";
 import { getSeasons, getSummaries, SeasonLoadError } from "@/lib/league-summaries";
 import { getMemberships, MembershipLoadError, type Membership } from "@/lib/player-leagues";
@@ -45,8 +47,6 @@ function YourSeason({ children }: { children: ReactNode }) {
   );
 }
 
-const loading = <p role="status" className="text-muted-foreground">Loading your seasons…</p>;
-
 async function HomeContent() {
   let members: Membership[];
   let seasons: Season[];
@@ -76,11 +76,23 @@ async function HomeContent() {
 
   return (
     <div className="flex flex-col gap-8">
-      <Suspense fallback={null}>
+      <Suspense
+        fallback={
+          <AnnouncedFallback message="Loading your games…">
+            <HomeGamesSkeleton />
+          </AnnouncedFallback>
+        }
+      >
         <Games members={members} seasons={seasons} />
       </Suspense>
       <YourSeason>
-        <Suspense fallback={loading}>
+        <Suspense
+          fallback={
+            <AnnouncedFallback message="Loading your season standings…">
+              <SeasonRowsSkeleton />
+            </AnnouncedFallback>
+          }
+        >
           <Standings members={[...firstByLeague.values()]} seasons={seasons} />
         </Suspense>
       </YourSeason>
@@ -91,7 +103,13 @@ async function HomeContent() {
 export default function HomePage() {
   return (
     <HomeRefresh>
-      <Suspense fallback={<YourSeason>{loading}</YourSeason>}>
+      <Suspense
+        fallback={
+          <AnnouncedFallback message="Loading Home…">
+            <HomePageSkeleton />
+          </AnnouncedFallback>
+        }
+      >
         <HomeContent />
       </Suspense>
     </HomeRefresh>
