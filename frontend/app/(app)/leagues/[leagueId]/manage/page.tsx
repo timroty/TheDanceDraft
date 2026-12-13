@@ -1,3 +1,4 @@
+import { LeagueRoster } from "./league-roster";
 import { LeagueHeader } from "@/components/league-header";
 import {
   getLeagueAccess,
@@ -41,6 +42,9 @@ async function ManageLeagueContent({
         hasPlayerProfile={hasPlayerProfile}
         isCommissioner={league.isCommissioner}
       />
+      <Suspense fallback={<p role="status">Loading player list…</p>}>
+        <LeagueRoster leagueId={leagueId} />
+      </Suspense>
     </div>
   );
 }
