@@ -1,33 +1,45 @@
 "use client";
 
-import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Menu, Sun, Moon, Laptop, Home } from "lucide-react";
+import type { Membership } from "@/lib/player-leagues";
+import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
+import { Home, Laptop, LogOut, Moon, Sun, Trophy } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
 
-interface NavMenuProps {
-  isAuthenticated: boolean;
-}
+const linkClassName =
+  "flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring";
 
-export function NavMenu({ isAuthenticated }: NavMenuProps) {
+export function NavMenu({
+  leagues,
+  onNavigate,
+  membershipUnavailable,
+}: {
+  leagues: Membership[];
+  onNavigate?: () => void;
+  membershipUnavailable?: boolean;
+}) {
+  const pathname = usePathname();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [retrying, startRetry] = useTransition();
+  const homeActive = pathname === "/home";
+  const leagueLinks = [...new Map(leagues.map((league) => [league.leagueId, league])).values()];
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Keep theme-dependent UI hidden until hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Use the same initial theme label on the server and client.
     setMounted(true);
   }, []);
+
+  const activeTheme = mounted ? theme : "system";
+  const ThemeIcon =
+    activeTheme === "light" ? Sun : activeTheme === "dark" ? Moon : Laptop;
+  const themeLabel =
+    activeTheme === "light" ? "Light" : activeTheme === "dark" ? "Dark" : "System";
 
   const cycleTheme = () => {
     if (theme === "light") setTheme("dark");
@@ -35,9 +47,8 @@ export function NavMenu({ isAuthenticated }: NavMenuProps) {
     else setTheme("light");
   };
 
-  const ThemeIcon = !mounted ? Laptop : theme === "light" ? Sun : theme === "dark" ? Moon : Laptop;
-
   const logout = async () => {
+    onNavigate?.();
     const supabase = createClient();
     await supabase.auth.signOut();
     router.refresh();
@@ -45,59 +56,96 @@ export function NavMenu({ isAuthenticated }: NavMenuProps) {
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" aria-label="Open navigation menu">
-          <Menu size={18} />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {isAuthenticated && (
-          <>
-            <DropdownMenuItem asChild>
-              <Link href="/home" className="flex w-full items-center gap-2 cursor-pointer">
-                <Home size={16} className="text-muted-foreground" />
-                <span>Home</span>
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-          </>
+    <nav aria-label="Main navigation" className="flex h-full min-h-0 flex-col">
+      <div className="shrink-0 px-3 pt-3">
+        <Link
+          href="/home"
+          onNavigate={onNavigate}
+          className={cn(linkClassName, "w-fit text-base font-semibold")}
+        >
+          TheDanceDraft
+        </Link>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4">
+        <Link
+          href="/home"
+          onNavigate={onNavigate}
+          aria-current={homeActive ? "page" : undefined}
+          className={cn(linkClassName, homeActive && "bg-accent font-medium")}
+        >
+          <Home
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          Home
+        </Link>
+        {leagueLinks.length > 0 && (
+          <ul className="mt-4 space-y-1 border-t pt-4">
+            {leagueLinks.map(({ leagueId, name }) => {
+              const href = `/leagues/${leagueId}`;
+              const current =
+                pathname === href
+                  ? "page"
+                  : pathname.startsWith(`${href}/`)
+                    ? "location"
+                    : undefined;
+
+              return (
+                <li key={leagueId}>
+                  <Link
+                    href={href}
+                    onNavigate={onNavigate}
+                    aria-current={current}
+                    className={cn(linkClassName, current && "bg-accent font-medium")}
+                  >
+                    <Trophy
+                      className="size-4 shrink-0 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 wrap-anywhere">{name}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
         )}
-        <DropdownMenuItem asChild>
-          <button
-            onClick={cycleTheme}
-            className="flex w-full items-center gap-2 cursor-pointer"
-          >
-            <ThemeIcon size={16} className="text-muted-foreground" />
-            <span>
-              {!mounted
-                ? "System"
-                : theme === "light"
-                  ? "Light"
-                  : theme === "dark"
-                    ? "Dark"
-                    : "System"}
-            </span>
-          </button>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        {isAuthenticated ? (
-          <DropdownMenuItem asChild>
-            <button
-              onClick={logout}
-              className="flex w-full items-center cursor-pointer"
+        {membershipUnavailable && (
+          <div className="mt-4 space-y-2 border-t px-3 pt-4 text-sm">
+            <p role="status" className="text-muted-foreground">
+              Could not load leagues.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              disabled={retrying}
+              onClick={() => startRetry(() => router.refresh())}
             >
-              Logout
-            </button>
-          </DropdownMenuItem>
-        ) : (
-          <DropdownMenuItem asChild>
-            <Link href="/auth/login" className="flex w-full items-center">
-              Sign in
-            </Link>
-          </DropdownMenuItem>
+              {retrying ? "Retrying…" : "Retry"}
+            </Button>
+          </div>
         )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </div>
+      <div className="shrink-0 space-y-1 border-t p-3">
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-11 w-full justify-start gap-3 px-3"
+          onClick={cycleTheme}
+        >
+          <ThemeIcon className="text-muted-foreground" aria-hidden="true" />
+          Theme<span className="ml-auto text-muted-foreground">{themeLabel}</span>
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-11 w-full justify-start gap-3 px-3"
+          onClick={logout}
+        >
+          <LogOut className="text-muted-foreground" aria-hidden="true" />
+          Logout
+        </Button>
+      </div>
+    </nav>
   );
 }
