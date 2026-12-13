@@ -3,14 +3,17 @@
 import { useSelectedLayoutSegments } from "next/navigation";
 import { Suspense } from "react";
 
+import { AnnouncedFallback } from "@/components/loading-announcements";
 import { HomePageSkeleton, LeaguePageSkeleton } from "@/components/loading-skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function NavigationStatus() {
+  const message = "Loading navigation…";
+
   return (
-    <p role="status" className="p-5 text-sm text-muted-foreground">
-      Loading navigation…
-    </p>
+    <AnnouncedFallback message={message}>
+      <p className="p-5 text-sm text-muted-foreground">{message}</p>
+    </AnnouncedFallback>
   );
 }
 
@@ -42,7 +45,9 @@ function RouteLoading() {
           <Skeleton className="ml-2.5 size-6" />
         </div>
         <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-1 flex-col p-5">
-          {isHome ? <HomePageSkeleton /> : <LeaguePageSkeleton />}
+          <AnnouncedFallback message={isHome ? "Loading Home…" : "Loading league overview…"}>
+            {isHome ? <HomePageSkeleton /> : <LeaguePageSkeleton />}
+          </AnnouncedFallback>
         </main>
       </div>
     </div>

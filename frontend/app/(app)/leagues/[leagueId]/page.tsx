@@ -1,4 +1,5 @@
 import { LeagueHeader } from "@/components/league-header";
+import { AnnouncedFallback } from "@/components/loading-announcements";
 import { LeaguePageSkeleton, LeagueSeasonsSkeleton } from "@/components/loading-skeletons";
 import { SeasonRows } from "@/components/season-rows";
 import { Button } from "@/components/ui/button";
@@ -134,7 +135,13 @@ async function LeagueContent({
       ) : (
         <h1 className="wrap-anywhere text-2xl font-bold">{leagueName ?? "League"}</h1>
       )}
-      <Suspense fallback={<LeagueSeasonsSkeleton />}>
+      <Suspense
+        fallback={
+          <AnnouncedFallback message="Loading league seasons…">
+            <LeagueSeasonsSkeleton />
+          </AnnouncedFallback>
+        }
+      >
         <LeagueSeasons leagueId={leagueId} league={league} />
       </Suspense>
     </div>
@@ -147,7 +154,13 @@ export default function LeaguePage({
   params: Promise<{ leagueId: string }>;
 }) {
   return (
-    <Suspense fallback={<LeaguePageSkeleton />}>
+    <Suspense
+      fallback={
+        <AnnouncedFallback message="Loading league overview…">
+          <LeaguePageSkeleton />
+        </AnnouncedFallback>
+      }
+    >
       <LeagueContent params={params} />
     </Suspense>
   );
