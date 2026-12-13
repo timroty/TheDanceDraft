@@ -15,6 +15,7 @@ type Team = {
 type Player = {
   id: string;
   name: string;
+  active: boolean;
 };
 
 type Assignment = {
@@ -134,18 +135,25 @@ export function TeamAssignment({
       <div className="flex flex-col gap-4">
         {players.map((player) => {
           const playerTeams = getPlayerTeams(player.id);
+          if (!player.active && playerTeams.length === 0) return null;
+
           const filtered = getFilteredTeams(player.id);
           const isOpen = openDropdown === player.id && filtered.length > 0;
 
           return (
             <div key={player.id} className="flex flex-col gap-2">
-              <div className="font-medium">{player.name}</div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-medium wrap-anywhere">{player.name}</span>
+                {!player.active && <Badge variant="outline">Inactive</Badge>}
+              </div>
               <div className="flex flex-wrap gap-2">
                 {playerTeams.map(({ team, ...assignment }) => (
                   <Badge key={assignment.league_season_player_id}>
                     ({team.seed}) {team.team_name}
                     {isCommissioner && (
                       <button
+                        type="button"
+                        aria-label={`Remove ${team.team_name} from ${player.name}`}
                         className="ml-1 hover:text-destructive"
                         onClick={() => handleRemove(assignment)}
                       >
@@ -155,7 +163,7 @@ export function TeamAssignment({
                   </Badge>
                 ))}
               </div>
-              {isCommissioner && (
+              {isCommissioner && player.active && (
                 <div className="relative max-w-xs">
                   <Input
                     placeholder="Search teams..."

@@ -77,10 +77,29 @@ async function SettingsContent({
     seed: tt.seed,
   }));
 
-  const players = (leaguePlayers ?? []).map((p) => ({
-    id: p.id,
-    name: p.name,
-  }));
+  const playersById = new Map(
+    (leaguePlayers ?? []).map(({ id, name }) => [id, { id, name, active: true }]),
+  );
+
+  // Keep assigned inactive players visible so commissioners can remove their teams.
+  if (isCommissioner && assignments?.length) {
+    const assignedPlayerIds = [
+      ...new Set(assignments.map((assignment) => assignment.league_player_id)),
+    ];
+    const { data: assignedPlayers } = await supabase
+      .from("league_player")
+      .select("id, name, active")
+      .eq("league_id", leagueId)
+      .in("id", assignedPlayerIds);
+
+    for (const { id, name, active } of assignedPlayers ?? []) {
+      playersById.set(id, { id, name, active });
+    }
+  }
+
+  const players = [...playersById.values()].sort(
+    (a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id),
+  );
 
   const initialAssignments = (assignments ?? []).map((a) => ({
     league_season_player_id: a.id,

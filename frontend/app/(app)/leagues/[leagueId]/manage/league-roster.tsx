@@ -1,3 +1,4 @@
+import { PlayerStatusButton } from "./player-status-button";
 import { createClient } from "@/lib/supabase/server";
 
 const BATCH_SIZE = 500;
@@ -8,12 +9,13 @@ type RosterPlayer = {
   active: boolean;
 };
 
-function PlayerList({ players }: { players: RosterPlayer[] }) {
+function PlayerList({ leagueId, players }: { leagueId: string; players: RosterPlayer[] }) {
   return (
     <ul role="list" className="divide-y text-sm">
       {players.map((player) => (
-        <li key={player.id} className="wrap-anywhere py-2">
-          {player.name}
+        <li key={player.id} className="flex items-center justify-between gap-3 py-2">
+          <span className="min-w-0 wrap-anywhere">{player.name}</span>
+          <PlayerStatusButton leagueId={leagueId} player={player} />
         </li>
       ))}
     </ul>
@@ -56,7 +58,7 @@ export async function LeagueRoster({ leagueId }: { leagueId: string }) {
           Active players
         </h2>
         {activePlayers.length > 0 ? (
-          <PlayerList players={activePlayers} />
+          <PlayerList leagueId={leagueId} players={activePlayers} />
         ) : (
           <p className="text-sm text-muted-foreground">No active players.</p>
         )}
@@ -67,7 +69,7 @@ export async function LeagueRoster({ leagueId }: { leagueId: string }) {
             Inactive players ({inactivePlayers.length})
           </summary>
           <div className="mt-2">
-            <PlayerList players={inactivePlayers} />
+            <PlayerList leagueId={leagueId} players={inactivePlayers} />
           </div>
         </details>
       )}
