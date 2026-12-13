@@ -16,6 +16,7 @@ export function LeagueNameForm({
   initialName: string;
 }) {
   const [name, setName] = useState(initialName);
+  const [editedSinceSave, setEditedSinceSave] = useState(false);
   const saveLeagueName = renameLeague.bind(null, leagueId);
   const [state, formAction, saving] = useActionState(
     async (previousState: RenameLeagueState, formData: FormData) => {
@@ -24,10 +25,12 @@ export function LeagueNameForm({
       if (result.status === "success" && typeof submittedName === "string") {
         setName(submittedName.trim());
       }
+      setEditedSinceSave(false);
       return result;
     },
     initialState,
   );
+  const feedback = saving || editedSinceSave ? initialState : state;
 
   return (
     <form action={formAction} className="flex max-w-sm flex-col gap-4">
@@ -37,9 +40,12 @@ export function LeagueNameForm({
           id="league-name"
           name="name"
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value);
+            setEditedSinceSave(true);
+          }}
           disabled={saving}
-          aria-describedby={state.message ? "league-name-feedback" : undefined}
+          aria-describedby={feedback.message ? "league-name-feedback" : undefined}
         />
       </div>
       <Button type="submit" disabled={saving} className="w-fit">
@@ -48,9 +54,9 @@ export function LeagueNameForm({
       <p
         id="league-name-feedback"
         role="status"
-        className={state.status === "error" ? "text-sm text-destructive" : "text-sm"}
+        className={feedback.status === "error" ? "text-sm text-destructive" : "text-sm"}
       >
-        {state.message}
+        {feedback.message}
       </p>
     </form>
   );

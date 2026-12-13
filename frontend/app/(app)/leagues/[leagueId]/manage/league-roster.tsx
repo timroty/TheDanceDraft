@@ -12,7 +12,7 @@ function PlayerList({ players }: { players: RosterPlayer[] }) {
   return (
     <ul role="list" className="divide-y text-sm">
       {players.map((player) => (
-        <li key={player.id} className="py-2">
+        <li key={player.id} className="wrap-anywhere py-2">
           {player.name}
         </li>
       ))}
