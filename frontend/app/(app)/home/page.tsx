@@ -1,15 +1,19 @@
+import { HomeGames, HomeRefresh, HomeRetry } from "@/components/home-games";
 import { SeasonRows } from "@/components/season-rows";
-import { Button } from "@/components/ui/button";
+import { getHomeGames } from "@/lib/home-games";
 import { getSeasons, getSummaries, SeasonLoadError } from "@/lib/league-summaries";
-import { getMemberships, MembershipLoadError } from "@/lib/player-leagues";
+import { getMemberships, MembershipLoadError, type Membership } from "@/lib/player-leagues";
 import type { Season } from "@/lib/season-summary";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
-async function getHomeRows() {
-  const members = await getMemberships();
-  if (members.length === 0) return [];
+type HomeData = { members: Membership[]; seasons: Season[] };
 
-  const seasons = await getSeasons(members.map(({ leagueId }) => leagueId));
+async function Games({ members, seasons }: HomeData) {
+  const games = await getHomeGames(members, seasons, new Date().getFullYear()).catch(() => null);
+  return <HomeGames games={games} />;
+}
+
+async function Standings({ members, seasons }: HomeData) {
   const featuredSeasons = new Map<string, Season>();
   for (const season of seasons) {
     if (!featuredSeasons.has(season.leagueId)) {
@@ -17,8 +21,10 @@ async function getHomeRows() {
     }
   }
 
-  const summaries = await getSummaries(members, [...featuredSeasons.values()]);
-  return members.map(({ leagueId, name }) => {
+  const summaries = await getSummaries(members, [...featuredSeasons.values()]).catch(() => null);
+  if (!summaries) return <HomeRetry>Could not load your season standings.</HomeRetry>;
+
+  const rows = members.map(({ leagueId, name }) => {
     const summary = summaries.get(leagueId)?.[0] ?? null;
     const overview = `/leagues/${leagueId}`;
     return {
@@ -27,42 +33,60 @@ async function getHomeRows() {
       summary,
     };
   });
+  return <SeasonRows rows={rows} />;
 }
 
+function YourSeason({ children }: { children: ReactNode }) {
+  return (
+    <section aria-labelledby="your-season-heading" className="flex flex-col gap-4">
+      <h1 id="your-season-heading" className="text-2xl font-bold">Your season</h1>
+      {children}
+    </section>
+  );
+}
+
+const loading = <p role="status" className="text-muted-foreground">Loading your seasons…</p>;
+
 async function HomeContent() {
-  let rows: Awaited<ReturnType<typeof getHomeRows>>;
+  let members: Membership[];
+  let seasons: Season[];
   try {
-    rows = await getHomeRows();
+    members = await getMemberships();
+    seasons = await getSeasons(members.map(({ leagueId }) => leagueId));
   } catch (error) {
     if (error instanceof MembershipLoadError) return null;
     if (!(error instanceof SeasonLoadError)) throw error;
+    return <YourSeason><HomeRetry>Could not load your seasons.</HomeRetry></YourSeason>;
+  }
 
+  if (!members.length) {
     return (
-      <form action="/home" className="flex flex-wrap items-center gap-3">
-        <p role="alert" className="text-sm text-muted-foreground">
-          Could not load your season standings.
-        </p>
-        <Button type="submit" variant="outline" size="sm">Retry</Button>
-      </form>
+      <YourSeason>
+        <p className="text-muted-foreground">You are not part of any leagues yet.</p>
+      </YourSeason>
     );
   }
 
-  return rows.length > 0 ? (
-    <SeasonRows rows={rows} />
-  ) : (
-    <p className="text-muted-foreground">
-      You are not part of any leagues yet.
-    </p>
+  return (
+    <div className="flex flex-col gap-8">
+      <Suspense fallback={null}>
+        <Games members={members} seasons={seasons} />
+      </Suspense>
+      <YourSeason>
+        <Suspense fallback={loading}>
+          <Standings members={members} seasons={seasons} />
+        </Suspense>
+      </YourSeason>
+    </div>
   );
 }
 
 export default function HomePage() {
   return (
-    <section aria-labelledby="your-season-heading" className="flex flex-col gap-4">
-      <h1 id="your-season-heading" className="text-2xl font-bold">Your season</h1>
-      <Suspense fallback={<p role="status" className="text-muted-foreground">Loading your seasons…</p>}>
+    <HomeRefresh>
+      <Suspense fallback={<YourSeason>{loading}</YourSeason>}>
         <HomeContent />
       </Suspense>
-    </section>
+    </HomeRefresh>
   );
 }
