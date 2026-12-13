@@ -24,6 +24,11 @@ function* batches<T>(items: T[]) {
   for (let i = 0; i < items.length; i += 40) yield items.slice(i, i + 40);
 }
 
+function gameDetail({ status, detail }: GameRow) {
+  const value = detail?.trim();
+  return status === 1 && value?.toLowerCase() === "scheduled" ? null : value || null;
+}
+
 async function pages<T>(
   fetchPage: (start: number, end: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
 ) {
@@ -131,7 +136,7 @@ export async function getHomeGames(
     status: row.status,
     round: row.round,
     slot: row.slot,
-    detail: row.detail?.trim() || null,
+    detail: gameDetail(row),
     home: side(row.home_team_id, row.home_score),
     away: side(row.away_team_id, row.away_score),
   }));

@@ -50,11 +50,18 @@ const loading = <p role="status" className="text-muted-foreground">Loading your 
 async function HomeContent() {
   let members: Membership[];
   let seasons: Season[];
+  const firstByLeague = new Map<string, Membership>();
   try {
     members = await getMemberships();
-    seasons = await getSeasons(members.map(({ leagueId }) => leagueId));
+    // Overview and Settings use the first player. Games include every player.
+    for (const member of members) {
+      if (!firstByLeague.has(member.leagueId)) firstByLeague.set(member.leagueId, member);
+    }
+    seasons = await getSeasons([...firstByLeague.keys()]);
   } catch (error) {
-    if (error instanceof MembershipLoadError) return null;
+    if (error instanceof MembershipLoadError) {
+      return <YourSeason><HomeRetry>Could not load your leagues.</HomeRetry></YourSeason>;
+    }
     if (!(error instanceof SeasonLoadError)) throw error;
     return <YourSeason><HomeRetry>Could not load your seasons.</HomeRetry></YourSeason>;
   }
@@ -74,7 +81,7 @@ async function HomeContent() {
       </Suspense>
       <YourSeason>
         <Suspense fallback={loading}>
-          <Standings members={members} seasons={seasons} />
+          <Standings members={[...firstByLeague.values()]} seasons={seasons} />
         </Suspense>
       </YourSeason>
     </div>

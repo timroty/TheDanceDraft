@@ -42,5 +42,5 @@ export const getMemberships = cache(async (): Promise<Membership[]> => {
         ? [{ leagueId: joinedLeague.id, name: joinedLeague.name, playerId: id }]
         : [];
     })
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => a.name.localeCompare(b.name) || a.playerId.localeCompare(b.playerId));
 });

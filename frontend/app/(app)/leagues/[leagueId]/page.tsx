@@ -7,7 +7,7 @@ import {
   MembershipLoadError,
   type Membership,
 } from "@/lib/player-leagues";
-import type { Summary } from "@/lib/season-summary";
+import type { Season } from "@/lib/season-summary";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -19,21 +19,26 @@ async function LeagueSeasons({
   leagueId: string;
   league: Membership | undefined;
 }) {
-  let summaries: Summary[];
+  let seasons: Season[];
   try {
-    const seasons = await getSeasons([leagueId]);
-    summaries = league
-      ? (await getSummaries([league], seasons)).get(leagueId) ?? []
-      : seasons.map((season) => ({
-          ...season,
-          place: null,
-          wins: null,
-          points: null,
-        }));
+    seasons = await getSeasons([leagueId]);
   } catch (error) {
     if (!(error instanceof SeasonLoadError)) throw error;
     return <p role="status">League seasons are unavailable.</p>;
   }
+
+  const standings = league
+    ? await getSummaries([league], seasons).catch((error: unknown) => {
+        if (!(error instanceof SeasonLoadError)) throw error;
+        return null;
+      })
+    : undefined;
+  const summaries = standings?.get(leagueId) ?? seasons.map((season) => ({
+    ...season,
+    place: null,
+    wins: null,
+    points: null,
+  }));
 
   const [featured, ...past] = summaries;
   if (!featured) {
@@ -42,6 +47,7 @@ async function LeagueSeasons({
 
   return (
     <>
+      {standings === null && <p role="status">Season stats are unavailable.</p>}
       <section
         aria-labelledby="featured-season"
         className="flex flex-col items-start gap-4 rounded-lg border border-border p-4 sm:p-6"
