@@ -10,7 +10,6 @@ import {
   useContext,
   useEffect,
   useRef,
-  useState,
   useTransition,
   type ReactNode,
 } from "react";
@@ -46,6 +45,12 @@ export function HomeRetry({ children }: { children: ReactNode }) {
   );
 }
 
+function formatLeagues(leagues: Entry[]) {
+  const names = leagues.slice(0, 2).map(({ name }) => name);
+  if (leagues.length <= 2) return names.join(" and ");
+  return `${names.join(", ")} and ${leagues.length - 2} more`;
+}
+
 function Team({ side, leagues, live }: { side: Side | null; leagues: Entry[]; live: boolean }) {
   if (!side) return <p className="text-muted-foreground">TBD</p>;
   return (
@@ -56,7 +61,7 @@ function Team({ side, leagues, live }: { side: Side | null; leagues: Entry[]; li
         </p>
         {leagues.length > 0 && (
           <p className="text-xs text-muted-foreground">
-            Your pick · {leagues.map(({ name }) => name).join(", ")}
+            Your pick in {formatLeagues(leagues)}
           </p>
         )}
       </div>
@@ -66,7 +71,6 @@ function Team({ side, leagues, live }: { side: Side | null; leagues: Entry[]; li
 }
 
 export function HomeGames({ games }: { games: PersonalGame[] | null }) {
-  const [expanded, setExpanded] = useState(false);
   const { pending, refresh } = useContext(RefreshContext)!;
 
   useEffect(() => {
@@ -91,19 +95,30 @@ export function HomeGames({ games }: { games: PersonalGame[] | null }) {
     };
   }, [games, pending, refresh]);
 
-  if (games?.length === 0) return null;
+  const cardWidth = games && games.length > 2
+    ? "basis-[90%] md:basis-[46%]"
+    : "basis-[90%] only:basis-full md:basis-[calc(50%-0.375rem)]";
   const showYear = games?.some((game) => game.year !== games[0].year);
   return (
     <section aria-labelledby="games-heading" className="flex flex-col gap-4">
       <h2 id="games-heading" className="text-2xl font-bold">Your teams in action</h2>
       {games === null ? (
         <HomeRetry>Could not load your games.</HomeRetry>
+      ) : games.length === 0 ? (
+        <p className="rounded-lg border p-4 text-sm text-muted-foreground">
+          None of your teams have live or upcoming games.
+        </p>
       ) : (
-        <div id="home-games" className="grid gap-3 md:grid-cols-2">
-          {(expanded ? games : games.slice(0, 2)).map((game) => {
+        <div
+          role="group"
+          aria-labelledby="games-heading"
+          tabIndex={games.length > 1 ? 0 : undefined}
+          className="flex snap-x snap-proximity gap-3 overflow-x-auto rounded-lg focus-visible:outline-2"
+        >
+          {games.map((game) => {
             const live = game.status === 2;
             return (
-              <article key={game.id} className="min-w-0 space-y-3 rounded-lg border p-4">
+              <article key={game.id} className={`min-w-0 shrink-0 snap-start space-y-3 rounded-lg border p-4 ${cardWidth}`}>
                 <p className="wrap-anywhere text-sm text-muted-foreground">
                   {showYear && `${game.year} · `}
                   <span className="font-medium text-foreground">{live ? "Live" : "Upcoming"}</span>
@@ -115,17 +130,6 @@ export function HomeGames({ games }: { games: PersonalGame[] | null }) {
             );
           })}
         </div>
-      )}
-      {games && games.length > 2 && (
-        <Button
-          className="self-start"
-          variant="outline"
-          aria-expanded={expanded}
-          aria-controls="home-games"
-          onClick={() => setExpanded(!expanded)}
-        >
-          {expanded ? "Show fewer" : "Show all"}
-        </Button>
       )}
     </section>
   );
