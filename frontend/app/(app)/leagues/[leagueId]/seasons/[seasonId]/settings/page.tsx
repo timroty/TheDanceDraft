@@ -4,7 +4,7 @@ import { TeamAssignment } from "@/components/team-assignment";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Suspense } from "react";
 
@@ -15,6 +15,17 @@ async function SettingsContent({
 }) {
   const { leagueId, seasonId } = await params;
   const supabase = await createClient();
+
+  const { data: season } = await supabase
+    .from("league_season")
+    .select("id, tournament_id")
+    .eq("id", seasonId)
+    .eq("league_id", leagueId)
+    .single();
+
+  if (!season) {
+    notFound();
+  }
 
   const {
     data: { user },
@@ -32,17 +43,6 @@ async function SettingsContent({
   }
 
   const isCommissioner = league.commissioner_id === user?.id;
-
-  // Fetch season's tournament_id
-  const { data: season } = await supabase
-    .from("league_season")
-    .select("id, tournament_id")
-    .eq("id", seasonId)
-    .single();
-
-  if (!season) {
-    redirect(`/leagues/${leagueId}`);
-  }
 
   // Fetch tournament teams with team names
   const { data: tournamentTeams } = await supabase
@@ -63,13 +63,13 @@ async function SettingsContent({
   const { data: assignments } = await supabase
     .from("league_season_player")
     .select("id, league_player_id, tournament_team_id")
-    .eq("league_season_id", seasonId);
+    .eq("league_season_id", season.id);
 
   // Fetch existing scoring
   const { data: scoring } = await supabase
     .from("league_season_scoring")
     .select("seed, points")
-    .eq("league_season_id", seasonId);
+    .eq("league_season_id", season.id);
 
   const teams = (tournamentTeams ?? []).map((tt) => ({
     tournament_team_id: tt.id,
@@ -94,19 +94,20 @@ async function SettingsContent({
   }));
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
-          <Link href={`/leagues/${leagueId}/seasons/${seasonId}`}>
-            <ArrowLeft className="size-5" />
+    <div className="flex min-w-0 flex-col gap-6 wrap-anywhere">
+      <header className="space-y-4">
+        <Button asChild variant="ghost" className="min-h-11 px-2">
+          <Link href={`/leagues/${leagueId}/seasons/${season.id}`}>
+            <ArrowLeft aria-hidden="true" />
+            Back to season
           </Link>
         </Button>
-        <h1 className="text-2xl font-bold">Season Settings</h1>
-      </div>
+        <h1 className="text-2xl font-bold">Season settings</h1>
+      </header>
       <SettingsTabs
         teamsContent={
           <TeamAssignment
-            leagueSeasonId={seasonId}
+            leagueSeasonId={season.id}
             teams={teams}
             players={players}
             initialAssignments={initialAssignments}
@@ -115,7 +116,7 @@ async function SettingsContent({
         }
         scoringContent={
           <ScoringTable
-            leagueSeasonId={seasonId}
+            leagueSeasonId={season.id}
             initialScoring={initialScoring}
             isCommissioner={isCommissioner}
           />

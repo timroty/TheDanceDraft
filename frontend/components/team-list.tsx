@@ -1,7 +1,7 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { badgeVariants } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useState } from "react";
 
 type TeamData = {
@@ -60,62 +60,66 @@ export function TeamList({
   });
 
   return (
-    <Card className="max-w-xl border-none">
-      <CardHeader>
-        <CardTitle className="text-lg">Teams</CardTitle>
+    <Card className="min-w-0 border-none">
+      <CardHeader className="p-4 sm:p-6">
+        <h2 className="text-lg font-semibold leading-none tracking-tight">Teams</h2>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4 max-h-96 overflow-y-auto">
-        {/* Player filter badges */}
+      <CardContent className="flex max-h-96 flex-col gap-4 overflow-y-auto px-4 pb-4 sm:px-6 sm:pb-6">
         <div className="flex flex-wrap gap-2">
-          <Badge
-            variant={isAllSelected ? "default" : "outline"}
-            className="cursor-pointer"
+          <button
+            type="button"
+            aria-pressed={isAllSelected}
+            className={badgeVariants({
+              variant: isAllSelected ? "default" : "outline",
+              className: "cursor-pointer",
+            })}
             onClick={selectAll}
           >
             All
-          </Badge>
+          </button>
           {players.map((player) => (
-            <Badge
+            <button
               key={player.id}
-              variant={selectedPlayerIds.has(player.id) ? "default" : "outline"}
-              className="cursor-pointer"
+              type="button"
+              aria-pressed={selectedPlayerIds.has(player.id)}
+              className={badgeVariants({
+                variant: selectedPlayerIds.has(player.id) ? "default" : "outline",
+                className: "max-w-full cursor-pointer text-left",
+              })}
               onClick={() => togglePlayer(player.id)}
             >
-              {player.name}
-            </Badge>
+              <span className="min-w-0 wrap-anywhere">{player.name}</span>
+            </button>
           ))}
         </div>
 
-        {/* Team list table */}
-        <div className="overflow-x-auto">
-          <table className="w-full max-w-xl">
-            <thead>
-              <tr className="text-left text-sm text-muted-foreground">
-                <th className="pb-2 pr-2 whitespace-nowrap">Team</th>
-                <th className="pb-2 pr-2 text-center whitespace-nowrap">Wins</th>
-                <th className="pb-2 pr-2 text-right whitespace-nowrap">Points</th>
-                <th className="pb-2 text-right whitespace-nowrap">Player</th>
+        <table className="w-full wrap-anywhere">
+          <thead>
+            <tr className="text-left text-sm text-muted-foreground">
+              <th className="pr-2 pb-2">Team</th>
+              <th className="w-px pr-2 pb-2 text-center whitespace-nowrap">Wins</th>
+              <th className="w-px pr-2 pb-2 text-right whitespace-nowrap">Points</th>
+              <th className="pb-2 text-right">Player</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sortedTeams.map((team) => (
+              <tr
+                key={team.tournament_team_id}
+                className="border-t border-border"
+              >
+                <td className="py-2 pr-2 font-medium">{team.team_name}</td>
+                <td className="py-2 pr-2 text-center tabular-nums">{team.wins}</td>
+                <td className="py-2 pr-2 text-right tabular-nums">{team.total_points}</td>
+                <td className="py-2 text-right">
+                  {team.player_name ?? (
+                    <span className="text-muted-foreground">Undrafted</span>
+                  )}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {sortedTeams.map((team) => (
-                <tr
-                  key={team.tournament_team_id}
-                  className="border-t border-border"
-                >
-                  <td className="py-2 pr-2 font-medium whitespace-nowrap">{team.team_name}</td>
-                  <td className="py-2 pr-2 text-center tabular-nums">{team.wins}</td>
-                  <td className="py-2 pr-2 text-right tabular-nums">{team.total_points}</td>
-                  <td className="py-2 text-right whitespace-nowrap">
-                    {team.player_name ?? (
-                      <span className="text-muted-foreground">Undrafted</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
       </CardContent>
     </Card>
   );

@@ -1,39 +1,98 @@
+import { LeagueHeader } from "@/components/league-header";
+import { SeasonRows } from "@/components/season-rows";
 import { Button } from "@/components/ui/button";
+import { getSeasons, getSummaries, SeasonLoadError } from "@/lib/league-summaries";
+import {
+  getMemberships,
+  MembershipLoadError,
+  type Membership,
+} from "@/lib/player-leagues";
+import type { Season } from "@/lib/season-summary";
 import { createClient } from "@/lib/supabase/server";
-import { ChevronRight, Settings } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
-function computeRank(
-  standings: { league_player_id: string; total_score: number; total_wins: number }[],
-  userLeaguePlayerId: string | null
-): number | null {
-  if (!userLeaguePlayerId) return null;
-  let rank = 1;
-  for (let i = 0; i < standings.length; i++) {
-    if (i > 0) {
-      const prev = standings[i - 1];
-      const curr = standings[i];
-      if (curr.total_score !== prev.total_score || curr.total_wins !== prev.total_wins) {
-        rank = i + 1;
-      }
-    }
-    if (standings[i].league_player_id === userLeaguePlayerId) return rank;
+async function LeagueSeasons({
+  leagueId,
+  league,
+}: {
+  leagueId: string;
+  league: Membership | undefined;
+}) {
+  let seasons: Season[];
+  try {
+    seasons = await getSeasons([leagueId]);
+  } catch (error) {
+    if (!(error instanceof SeasonLoadError)) throw error;
+    return <p role="status">League seasons are unavailable.</p>;
   }
-  return null;
-}
 
-function ordinal(n: number): string {
-  const s = ["th", "st", "nd", "rd"];
-  const v = n % 100;
-  return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]);
-}
+  const standings = league
+    ? await getSummaries([league], seasons).catch((error: unknown) => {
+        if (!(error instanceof SeasonLoadError)) throw error;
+        return null;
+      })
+    : undefined;
+  const summaries = standings?.get(leagueId) ?? seasons.map((season) => ({
+    ...season,
+    place: null,
+    wins: null,
+    points: null,
+  }));
 
-function placeEmoji(rank: number): string {
-  if (rank === 1) return "🥇";
-  if (rank === 2) return "🥈";
-  if (rank === 3) return "🥉";
-  return "🏀";
+  const [featured, ...past] = summaries;
+  if (!featured) {
+    return <p className="text-muted-foreground">No seasons yet</p>;
+  }
+
+  return (
+    <>
+      {standings === null && <p role="status">Season stats are unavailable.</p>}
+      <section
+        aria-labelledby="featured-season"
+        className="flex flex-col items-start gap-4 rounded-lg border border-border p-4 sm:p-6"
+      >
+        <h2 id="featured-season" className="text-xl font-semibold">
+          {featured.year}
+        </h2>
+        <dl className="grid w-full max-w-xs grid-cols-3 gap-3">
+          <div>
+            <dt className="text-sm text-muted-foreground">Place</dt>
+            <dd className="font-semibold tabular-nums">{featured.place ?? "—"}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted-foreground">Wins</dt>
+            <dd className="font-semibold tabular-nums">{featured.wins ?? "—"}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted-foreground">Points</dt>
+            <dd className="font-semibold tabular-nums">{featured.points ?? "—"}</dd>
+          </div>
+        </dl>
+        <Button asChild className="min-h-11 whitespace-normal">
+          <Link href={`/leagues/${leagueId}/seasons/${featured.id}`}>
+            View standings &amp; bracket
+          </Link>
+        </Button>
+      </section>
+
+      {past.length > 0 && (
+        <section aria-labelledby="past-seasons" className="space-y-3">
+          <h2 id="past-seasons" className="text-lg font-semibold">
+            Past seasons
+          </h2>
+          <SeasonRows
+            labelHeading="Year"
+            rows={past.map((summary) => ({
+              label: String(summary.year),
+              href: `/leagues/${leagueId}/seasons/${summary.id}`,
+              summary,
+            }))}
+          />
+        </section>
+      )}
+    </>
+  );
 }
 
 async function LeagueContent({
@@ -42,97 +101,39 @@ async function LeagueContent({
   params: Promise<{ leagueId: string }>;
 }) {
   const { leagueId } = await params;
-  const supabase = await createClient();
+  const memberships = await getMemberships().catch((error: unknown) => {
+    if (!(error instanceof MembershipLoadError)) throw error;
+    return null;
+  });
 
-  const { data: { user } } = await supabase.auth.getUser();
+  if (!memberships) {
+    return <p role="status">League overview is unavailable.</p>;
+  }
 
-  const { data: league } = await supabase
-    .from("league")
-    .select("id, name")
-    .eq("id", leagueId)
-    .single();
+  const league = memberships.find((member) => member.leagueId === leagueId);
+  let leagueName: string | undefined;
+  if (!league) {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("league")
+      .select("name")
+      .eq("id", leagueId)
+      .maybeSingle();
 
-  const { data: seasons } = await supabase
-    .from("league_season")
-    .select("id, tournament(year)")
-    .eq("league_id", leagueId)
-    .order("tournament(year)", { ascending: false });
-
-  const seasonIds = (seasons ?? []).map((s) => s.id);
-
-  const { data: leaguePlayer } = user
-    ? await supabase
-        .from("league_player")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("league_id", leagueId)
-        .single()
-    : { data: null };
-
-  const userLeaguePlayerId = leaguePlayer?.id ?? null;
-
-  const { data: allStandings } = seasonIds.length > 0
-    ? await supabase
-        .from("league_season_standings")
-        .select("league_season_id, league_player_id, total_score, total_wins")
-        .in("league_season_id", seasonIds)
-        .order("league_season_id")
-        .order("total_score", { ascending: false })
-        .order("total_wins", { ascending: false })
-    : { data: [] };
-
-  const standingsBySeason = new Map<string, typeof allStandings>();
-  for (const row of allStandings ?? []) {
-    const group = standingsBySeason.get(row.league_season_id) ?? [];
-    group.push(row);
-    standingsBySeason.set(row.league_season_id, group);
+    if (error) {
+      return <p role="status">League overview is unavailable.</p>;
+    }
+    leagueName = data?.name;
   }
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{league?.name ?? "League"}</h1>
-        {leaguePlayer && (
-          <Button asChild variant="ghost" size="icon" aria-label="Player settings">
-            <Link href={`/leagues/${leagueId}/settings`}>
-              <Settings className="size-4" />
-            </Link>
-          </Button>
-        )}
-      </div>
-      {!seasons || seasons.length === 0 ? (
-        <p className="text-muted-foreground">No seasons yet.</p>
+      {league ? (
+        <LeagueHeader league={league} active="overview" />
       ) : (
-        <div className="flex flex-col">
-          {seasons.map((season) => {
-            const year =
-              (season.tournament as unknown as { year: number })?.year ?? "Season";
-            const seasonStandings = standingsBySeason.get(season.id) ?? [];
-            const rank = computeRank(seasonStandings, userLeaguePlayerId);
-
-            return (
-              <div
-                key={season.id}
-                className="flex items-center justify-between border-b border-border py-4 last:border-b-0"
-              >
-                <div className="flex flex-col">
-                  <span className="font-semibold">{year}</span>
-                  {rank !== null && (
-                    <span className="text-sm text-muted-foreground">
-                      {placeEmoji(rank)} {ordinal(rank)} place
-                    </span>
-                  )}
-                </div>
-                <Button asChild variant="ghost" size="sm">
-                  <Link href={`/leagues/${leagueId}/seasons/${season.id}`}>
-                    <ChevronRight className="size-4" />
-                  </Link>
-                </Button>
-              </div>
-            );
-          })}
-        </div>
+        <h1 className="wrap-anywhere text-2xl font-bold">{leagueName ?? "League"}</h1>
       )}
+      <LeagueSeasons leagueId={leagueId} league={league} />
     </div>
   );
 }
