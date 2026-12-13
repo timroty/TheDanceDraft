@@ -1,3 +1,4 @@
+import { AppLoading } from "@/components/app-loading";
 import { AppShell } from "@/components/app-shell";
 import {
   getMemberships,
@@ -26,13 +27,7 @@ async function MembershipShell({ children }: { children: React.ReactNode }) {
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense
-      fallback={
-        <p role="status" className="p-5 text-sm text-muted-foreground">
-          Loading navigation…
-        </p>
-      }
-    >
+    <Suspense fallback={<AppLoading />}>
       <MembershipShell>{children}</MembershipShell>
     </Suspense>
   );
