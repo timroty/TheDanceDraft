@@ -1,58 +1,68 @@
+import { SeasonRows } from "@/components/season-rows";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { createClient } from "@/lib/supabase/server";
-import Link from "next/link";
+import { getSeasons, getSummaries, SeasonLoadError } from "@/lib/league-summaries";
+import { getMemberships, MembershipLoadError } from "@/lib/player-leagues";
+import type { Season } from "@/lib/season-summary";
 import { Suspense } from "react";
 
+async function getHomeRows() {
+  const members = await getMemberships();
+  if (members.length === 0) return [];
+
+  const seasons = await getSeasons(members.map(({ leagueId }) => leagueId));
+  const featuredSeasons = new Map<string, Season>();
+  for (const season of seasons) {
+    if (!featuredSeasons.has(season.leagueId)) {
+      featuredSeasons.set(season.leagueId, season);
+    }
+  }
+
+  const summaries = await getSummaries(members, [...featuredSeasons.values()]);
+  return members.map(({ leagueId, name }) => {
+    const summary = summaries.get(leagueId)?.[0] ?? null;
+    const overview = `/leagues/${leagueId}`;
+    return {
+      label: name,
+      href: summary ? `${overview}/seasons/${summary.id}` : overview,
+      summary,
+    };
+  });
+}
+
 async function HomeContent() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let rows: Awaited<ReturnType<typeof getHomeRows>>;
+  try {
+    rows = await getHomeRows();
+  } catch (error) {
+    if (error instanceof MembershipLoadError) return null;
+    if (!(error instanceof SeasonLoadError)) throw error;
 
-  const { data: playerLeagues } = await supabase
-    .from("league_player")
-    .select("user_id, league (id, name)")
-    .eq("user_id", user!.id);
-
-  const leagues = playerLeagues?.flatMap((pl) => pl.league) ?? [];
-
-  return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold">My Leagues</h1>
-      {leagues.length === 0 ? (
-        <p className="text-muted-foreground">
-          You are not part of any leagues yet.
+    return (
+      <form action="/home" className="flex flex-wrap items-center gap-3">
+        <p role="alert" className="text-sm text-muted-foreground">
+          Could not load your season standings.
         </p>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {leagues.map((league) => (
-            <Card key={league.id}>
-              <CardHeader>
-                <CardTitle>{league.name}</CardTitle>
-              </CardHeader>
-              <CardFooter>
-                <Button asChild>
-                  <Link href={`/leagues/${league.id}`}>View League</Link>
-                </Button>
-              </CardFooter>
-            </Card>
-          ))}
-        </div>
-      )}
-    </div>
+        <Button type="submit" variant="outline" size="sm">Retry</Button>
+      </form>
+    );
+  }
+
+  return rows.length > 0 ? (
+    <SeasonRows rows={rows} />
+  ) : (
+    <p className="text-muted-foreground">
+      You are not part of any leagues yet.
+    </p>
   );
 }
 
 export default function HomePage() {
   return (
-    <Suspense>
-      <HomeContent />
-    </Suspense>
+    <section aria-labelledby="your-season-heading" className="flex flex-col gap-4">
+      <h1 id="your-season-heading" className="text-2xl font-bold">Your season</h1>
+      <Suspense fallback={<p role="status" className="text-muted-foreground">Loading your seasons…</p>}>
+        <HomeContent />
+      </Suspense>
+    </section>
   );
 }
