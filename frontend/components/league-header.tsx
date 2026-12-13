@@ -1,24 +1,34 @@
-import type { Membership } from "@/lib/player-leagues";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
 const tabs = [
   { id: "overview", label: "Overview", path: "" },
   { id: "settings", label: "Settings", path: "/settings" },
+  { id: "manage", label: "Manage league", path: "/manage" },
 ] as const;
 
 export function LeagueHeader({
   league,
   active,
+  hasPlayerProfile,
+  isCommissioner,
 }: {
-  league: Membership;
-  active: "overview" | "settings";
+  league: { leagueId: string; name: string };
+  active: "overview" | "settings" | "manage";
+  hasPlayerProfile: boolean;
+  isCommissioner: boolean;
 }) {
+  const visibleTabs = tabs.filter(({ id }) => {
+    if (id === "settings") return hasPlayerProfile;
+    if (id === "manage") return isCommissioner;
+    return true;
+  });
+
   return (
     <header className="space-y-3">
       <h1 className="wrap-anywhere text-2xl font-bold">{league.name}</h1>
-      <nav aria-label="League pages" className="flex gap-4 border-b border-border">
-        {tabs.map(({ id, label, path }) => (
+      <nav aria-label="League pages" className="flex flex-wrap gap-4 border-b border-border">
+        {visibleTabs.map(({ id, label, path }) => (
           <Link
             key={id}
             href={`/leagues/${league.leagueId}${path}`}
