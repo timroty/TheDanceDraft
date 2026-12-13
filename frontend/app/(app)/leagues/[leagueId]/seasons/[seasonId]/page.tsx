@@ -6,7 +6,14 @@ import { fetchTeamListData } from "@/lib/team-list-data";
 import { createClient } from "@/lib/supabase/server";
 import { ArrowLeft, Settings } from "lucide-react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
+
+const seasonSections = [
+  { id: "standings", label: "Standings" },
+  { id: "teams", label: "Teams" },
+  { id: "bracket", label: "Bracket" },
+];
 
 async function SeasonContent({
   params,
@@ -18,49 +25,71 @@ async function SeasonContent({
 
   const { data: season } = await supabase
     .from("league_season")
-    .select("id, tournament_id, tournament(year), league(commissioner_id, name)")
+    .select("id, tournament_id, tournament(year), league(name)")
     .eq("id", seasonId)
+    .eq("league_id", leagueId)
     .single();
 
-  const leagueName =
-    (season?.league as unknown as { name: string })?.name ?? "League";
-  const year =
-    (season?.tournament as unknown as { year: number })?.year ?? "Season";
+  if (!season) {
+    notFound();
+  }
 
-  // Fetch team list data
-  const { teamListData, playersForFilter } = season?.tournament_id
-    ? await fetchTeamListData(supabase, season.tournament_id, seasonId)
-    : { teamListData: [], playersForFilter: [] };
+  const leagueName =
+    (season.league as unknown as { name: string })?.name ?? "League";
+  const year =
+    (season.tournament as unknown as { year: number })?.year ?? "Season";
+
+  const { teamListData, playersForFilter } = await fetchTeamListData(
+    supabase,
+    season.tournament_id,
+    season.id,
+  );
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild>
+    <div className="flex min-w-0 flex-col gap-6">
+      <header className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button asChild variant="ghost" className="min-h-11 px-2">
             <Link href={`/leagues/${leagueId}`}>
-              <ArrowLeft className="size-5" />
+              <ArrowLeft aria-hidden="true" />
+              League overview
             </Link>
           </Button>
-          <div>
-            <h1 className="text-2xl font-bold">{leagueName}</h1>
-            <h2 className="text-lg text-muted-foreground">{year}</h2>
-          </div>
+          <Button asChild variant="outline" className="min-h-11 px-2">
+            <Link href={`/leagues/${leagueId}/seasons/${season.id}/settings`}>
+              <Settings aria-hidden="true" />
+              Season settings
+            </Link>
+          </Button>
         </div>
-        <Button asChild variant="ghost" size="icon">
-          <Link href={`/leagues/${leagueId}/seasons/${seasonId}/settings`}>
-            <Settings className="size-4" />
-          </Link>
-        </Button>
+        <h1 className="wrap-anywhere text-2xl font-bold">
+          {leagueName}
+          <span className="block text-lg font-normal text-muted-foreground">
+            {year}
+          </span>
+        </h1>
+        <nav aria-label="Season sections" className="flex flex-wrap gap-1 border-b">
+          {seasonSections.map(({ id, label }) => (
+            <Button key={id} asChild variant="ghost" className="min-h-11 px-3">
+              <a href={`#${id}`}>{label}</a>
+            </Button>
+          ))}
+        </nav>
+      </header>
+      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
+        <section id="standings" aria-label="Standings" className="min-w-0 scroll-mt-5">
+          <ScoreTable leagueSeasonId={season.id} />
+        </section>
+        <section id="teams" aria-label="Teams" className="min-w-0 scroll-mt-5">
+          <TeamList teams={teamListData} players={playersForFilter} />
+        </section>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr] gap-6">
-        <div className="ml-1">
-          <ScoreTable leagueSeasonId={seasonId} />
-        </div>
-        <TeamList teams={teamListData} players={playersForFilter} />
-      </div>
-      {season?.tournament_id && (
-        <Bracket leagueSeasonId={seasonId} tournamentId={season.tournament_id} />
-      )}
+      <section id="bracket" aria-labelledby="bracket-heading" className="min-w-0 scroll-mt-5 space-y-4">
+        <h2 id="bracket-heading" className="text-lg font-semibold">
+          Bracket
+        </h2>
+        <Bracket leagueSeasonId={season.id} tournamentId={season.tournament_id} />
+      </section>
     </div>
   );
 }
