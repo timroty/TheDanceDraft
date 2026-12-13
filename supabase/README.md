@@ -5,11 +5,14 @@
 ### Against the remote (production) database
 
 ```bash
-# Push all pending migrations to the linked Supabase project
-supabase db push
+# Preview pending migrations for the linked Supabase project
+supabase db push --remote --dry-run
+
+# Apply the pending migrations to the linked project
+supabase db push --remote
 ```
 
-`supabase db push` compares the remote migration history table against the files in `supabase/migrations/` and applies any that haven't been run yet, in filename order.
+Supabase CLI v3 targets the local database by default. With `--remote`, it compares the linked project's migration history against `supabase/migrations/` and applies pending migrations in filename order.
 
 ### Against a local dev database
 
