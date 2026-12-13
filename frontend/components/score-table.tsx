@@ -1,12 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
+import { rank, type Standing } from "@/lib/season-summary";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-type Standing = {
-  league_player_id: string;
+type ScoreTableStanding = Standing & {
   player_name: string;
   profile_pic: string | null;
-  total_wins: number;
-  total_score: number;
 };
 
 export async function ScoreTable({
@@ -21,9 +19,7 @@ export async function ScoreTable({
     .select(
       "league_player_id, player_name, profile_pic, total_wins, total_score",
     )
-    .eq("league_season_id", leagueSeasonId)
-    .order("total_score", { ascending: false })
-    .order("total_wins", { ascending: false });
+    .eq("league_season_id", leagueSeasonId);
 
   if (!standings || standings.length === 0) {
     return (
@@ -54,10 +50,10 @@ export async function ScoreTable({
           </tr>
         </thead>
         <tbody>
-          {(standings as Standing[]).map((row, i) => (
+          {rank(standings as ScoreTableStanding[]).map((row) => (
             <tr key={row.league_player_id} className="border-t border-border">
               <td className="py-2 font-medium text-muted-foreground">
-                {i + 1}
+                {row.place}
               </td>
               <td className="py-2">
                 <div className="flex items-center gap-2">
