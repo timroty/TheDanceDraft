@@ -1,4 +1,5 @@
 import { LeagueHeader } from "@/components/league-header";
+import { LeaguePageSkeleton, LeagueSeasonsSkeleton } from "@/components/loading-skeletons";
 import { SeasonRows } from "@/components/season-rows";
 import { Button } from "@/components/ui/button";
 import { getSeasons, getSummaries, SeasonLoadError } from "@/lib/league-summaries";
@@ -133,7 +134,9 @@ async function LeagueContent({
       ) : (
         <h1 className="wrap-anywhere text-2xl font-bold">{leagueName ?? "League"}</h1>
       )}
-      <LeagueSeasons leagueId={leagueId} league={league} />
+      <Suspense fallback={<LeagueSeasonsSkeleton />}>
+        <LeagueSeasons leagueId={leagueId} league={league} />
+      </Suspense>
     </div>
   );
 }
@@ -144,7 +147,7 @@ export default function LeaguePage({
   params: Promise<{ leagueId: string }>;
 }) {
   return (
-    <Suspense>
+    <Suspense fallback={<LeaguePageSkeleton />}>
       <LeagueContent params={params} />
     </Suspense>
   );

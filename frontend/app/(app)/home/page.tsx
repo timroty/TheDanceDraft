@@ -1,4 +1,5 @@
 import { HomeGames, HomeRefresh, HomeRetry } from "@/components/home-games";
+import { HomeGamesSkeleton, HomePageSkeleton, HomeStandingsSkeleton } from "@/components/loading-skeletons";
 import { SeasonRows } from "@/components/season-rows";
 import { getHomeGames } from "@/lib/home-games";
 import { getSeasons, getSummaries, SeasonLoadError } from "@/lib/league-summaries";
@@ -45,8 +46,6 @@ function YourSeason({ children }: { children: ReactNode }) {
   );
 }
 
-const loading = <p role="status" className="text-muted-foreground">Loading your seasons…</p>;
-
 async function HomeContent() {
   let members: Membership[];
   let seasons: Season[];
@@ -76,11 +75,11 @@ async function HomeContent() {
 
   return (
     <div className="flex flex-col gap-8">
-      <Suspense fallback={null}>
+      <Suspense fallback={<HomeGamesSkeleton />}>
         <Games members={members} seasons={seasons} />
       </Suspense>
       <YourSeason>
-        <Suspense fallback={loading}>
+        <Suspense fallback={<HomeStandingsSkeleton />}>
           <Standings members={[...firstByLeague.values()]} seasons={seasons} />
         </Suspense>
       </YourSeason>
@@ -91,7 +90,7 @@ async function HomeContent() {
 export default function HomePage() {
   return (
     <HomeRefresh>
-      <Suspense fallback={<YourSeason>{loading}</YourSeason>}>
+      <Suspense fallback={<HomePageSkeleton />}>
         <HomeContent />
       </Suspense>
     </HomeRefresh>
