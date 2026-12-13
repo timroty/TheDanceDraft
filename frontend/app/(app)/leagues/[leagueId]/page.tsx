@@ -5,12 +5,12 @@ import { SeasonRows } from "@/components/season-rows";
 import { Button } from "@/components/ui/button";
 import { getSeasons, getSummaries, SeasonLoadError } from "@/lib/league-summaries";
 import {
+  getLeagueAccess,
   getMemberships,
   MembershipLoadError,
   type Membership,
 } from "@/lib/player-leagues";
 import type { Season } from "@/lib/season-summary";
-import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -108,32 +108,29 @@ async function LeagueContent({
     return null;
   });
 
-  if (!memberships) {
+  const league = memberships?.find((member) => member.leagueId === leagueId);
+  const access =
+    league ??
+    await getLeagueAccess(leagueId).catch((error: unknown) => {
+      if (!(error instanceof MembershipLoadError)) throw error;
+      return undefined;
+    });
+
+  if (access === undefined || (memberships === null && !access?.isCommissioner)) {
     return <p role="status">League overview is unavailable.</p>;
-  }
-
-  const league = memberships.find((member) => member.leagueId === leagueId);
-  let leagueName: string | undefined;
-  if (!league) {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("league")
-      .select("name")
-      .eq("id", leagueId)
-      .maybeSingle();
-
-    if (error) {
-      return <p role="status">League overview is unavailable.</p>;
-    }
-    leagueName = data?.name;
   }
 
   return (
     <div className="flex flex-col gap-6">
-      {league ? (
-        <LeagueHeader league={league} active="overview" />
+      {access && (league || access.isCommissioner) ? (
+        <LeagueHeader
+          league={access}
+          active="overview"
+          hasPlayerProfile={Boolean(league)}
+          isCommissioner={access.isCommissioner}
+        />
       ) : (
-        <h1 className="wrap-anywhere text-2xl font-bold">{leagueName ?? "League"}</h1>
+        <h1 className="wrap-anywhere text-2xl font-bold">{access?.name ?? "League"}</h1>
       )}
       <Suspense
         fallback={

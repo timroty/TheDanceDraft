@@ -43,7 +43,12 @@ async function LeaguePlayerSettingsContent({
 
   return (
     <div className="flex flex-col gap-6">
-      <LeagueHeader league={league} active="settings" />
+      <LeagueHeader
+        league={league}
+        active="settings"
+        hasPlayerProfile
+        isCommissioner={league.isCommissioner}
+      />
       <LeaguePlayerSettingsForm key={league.playerId} leaguePlayer={leaguePlayer} />
     </div>
   );
