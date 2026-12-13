@@ -1,3 +1,4 @@
+import { LeagueNameForm } from "./league-name-form";
 import { LeagueRoster } from "./league-roster";
 import { LeagueHeader } from "@/components/league-header";
 import {
@@ -42,6 +43,7 @@ async function ManageLeagueContent({
         hasPlayerProfile={hasPlayerProfile}
         isCommissioner={league.isCommissioner}
       />
+      <LeagueNameForm leagueId={leagueId} initialName={league.name} />
       <Suspense fallback={<p role="status">Loading player list…</p>}>
         <LeagueRoster leagueId={leagueId} />
       </Suspense>
