@@ -47,3 +47,27 @@ export function getTeamStatuses(
   }
   return statuses;
 }
+
+function isKnownScheduledGame(game: GameData): boolean {
+  return game.status === 1 && game.homeTeam !== null && game.awayTeam !== null;
+}
+
+export function getInitialSeasonRound(bracket: BracketData): number {
+  if (bracket[1] && getFinalWinner(bracket[1])) return 6;
+
+  const games = Object.values(bracket).sort((a, b) => a.round - b.round);
+  return games.find((game) => game.status === 2)?.round ??
+    games.find(isKnownScheduledGame)?.round ?? 1;
+}
+
+export function shouldRefreshSeason(
+  bracket: BracketData | null,
+  tournamentYear: number | null,
+  currentYear: number,
+): boolean {
+  if (!bracket || (bracket[1] && getFinalWinner(bracket[1]))) return false;
+
+  return Object.values(bracket).some((game) =>
+    game.status === 2 || (tournamentYear === currentYear && isKnownScheduledGame(game)),
+  );
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getFinalWinner, getTeamStatuses } from "./season-results.ts";
+import { getFinalWinner, getInitialSeasonRound, getTeamStatuses, shouldRefreshSeason } from "./season-results.ts";
 
 function game({ slot = 32, status = 1, scores = [null, null], ids = ["home", "away"] } = {}) {
   function team(index) {
@@ -66,4 +66,49 @@ test("an earlier confirmed loss takes precedence over a later appearance", () =>
 test("an incomplete latest final leaves status unavailable despite an earlier win", () => {
   const bracket = { 16: game({ slot: 16, status: 3, scores: [null, 70] }), 32: game({ status: 3, scores: [81, 70] }) };
   assert.equal(getTeamStatuses(["home"], bracket).get("home"), "unavailable");
+});
+
+test("a confirmed championship takes priority for the opening round", () => {
+  assert.equal(getInitialSeasonRound({
+    1: game({ slot: 1, status: 3, scores: [81, 70] }),
+    8: game({ slot: 8, status: 2 }),
+  }), 6);
+});
+
+test("the earliest live round takes priority over scheduled matchups", () => {
+  assert.equal(getInitialSeasonRound({
+    2: game({ slot: 2, status: 2 }),
+    8: game({ slot: 8, status: 2 }),
+    32: game(),
+  }), 3);
+});
+
+test("the earliest scheduled matchup with both teams sets the opening round", () => {
+  assert.equal(getInitialSeasonRound({
+    4: game({ slot: 4 }),
+    16: game({ slot: 16 }),
+    32: game({ ids: ["home", null] }),
+  }), 2);
+});
+
+test("only TBD matchups default to the Round of 64", () => {
+  assert.equal(getInitialSeasonRound({ 1: game({ slot: 1, ids: [null, null] }) }), 1);
+});
+
+test("live matchups refresh even when the tournament year is unknown", () => {
+  assert.equal(shouldRefreshSeason({ 8: game({ slot: 8, status: 2 }) }, null, 2026), true);
+});
+
+test("scheduled matchups refresh during the current tournament year", () => {
+  assert.equal(shouldRefreshSeason({ 32: game() }, 2026, 2026), true);
+  assert.equal(shouldRefreshSeason({ 32: game() }, 2025, 2026), false);
+  assert.equal(shouldRefreshSeason({ 32: game({ ids: ["home", null] }) }, 2026, 2026), false);
+});
+
+test("a completed tournament or unavailable feed ends refresh eligibility", () => {
+  assert.equal(shouldRefreshSeason({
+    1: game({ slot: 1, status: 3, scores: [81, 70] }),
+    32: game(),
+  }, 2026, 2026), false);
+  assert.equal(shouldRefreshSeason(null, 2026, 2026), false);
 });

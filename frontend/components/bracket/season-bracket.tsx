@@ -1,8 +1,10 @@
 import { SeasonBracketDesktop } from "./season-bracket-desktop";
-import { BracketMobile } from "./bracket-mobile";
+import { SeasonBracketMobile } from "./season-bracket-mobile";
+import { SeasonScoreRefresh } from "./season-score-refresh";
+import { shouldRefreshSeason } from "./season-results";
 import type { BracketData } from "./types";
 
-export function SeasonBracket({ bracket }: {
+export function SeasonBracket({ bracket, year }: {
   bracket: BracketData | null;
   year: number | null;
 }) {
@@ -16,11 +18,12 @@ export function SeasonBracket({ bracket }: {
 
   return (
     <>
+      <SeasonScoreRefresh eligible={shouldRefreshSeason(bracket, year, new Date().getFullYear())} />
       <div className="hidden md:block">
         <SeasonBracketDesktop bracket={bracket} />
       </div>
       <div className="md:hidden">
-        <BracketMobile bracket={bracket} />
+        <SeasonBracketMobile bracket={bracket} />
       </div>
     </>
   );
