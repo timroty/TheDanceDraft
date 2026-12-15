@@ -158,7 +158,12 @@ export function TeamList({
                   <td className="py-2 pr-2 font-medium">
                     {team.team_name}
                     {showTournamentStatus && (
-                      <span className="block text-xs font-normal text-muted-foreground">
+                      <span className={cn(
+                        "block font-normal",
+                        team.status === "eliminated"
+                          ? "text-[11px] leading-4 text-neutral-600 dark:text-neutral-400/85"
+                          : "text-xs text-muted-foreground",
+                      )}>
                         {statusLabels[team.status ?? "unavailable"]}
                       </span>
                     )}

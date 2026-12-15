@@ -68,7 +68,7 @@ export function SeasonBracketMobile({ bracket }: { bracket: BracketData }) {
         onTouchCancel={() => { touchStart.current = null; }}
       >
         {[...groups].map(([region, roundGames]) => (
-          <div key={region} className="flex flex-col gap-2">
+          <div key={region} className="flex flex-col gap-3">
             {region && <h3 className="text-sm font-medium text-muted-foreground">{region}</h3>}
             {roundGames.map((game) => (
               <GameCard key={game.slot} game={game} presentation="season" className="w-full" />

@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type CSSProperties } from "react";
 import { Button } from "@/components/ui/button";
 import { GameCard } from "./game-card";
-import { getSeasonBracketLayout, SEASON_CARD_HEIGHT, SEASON_CARD_WIDTH } from "./season-bracket-layout";
+import { getSeasonBracketLayout, SEASON_CARD_HEIGHT, SEASON_CARD_STATUS_HEIGHT, SEASON_CARD_WIDTH } from "./season-bracket-layout";
 import { ROUND_NAMES, type BracketData } from "./types";
 
 const layout = getSeasonBracketLayout();
@@ -58,7 +58,11 @@ export function SeasonBracketDesktop({ bracket }: { bracket: BracketData }) {
             </div>
           ))}
         </div>
-        <div className="relative" style={{ width: layout.width, height: layout.height }}>
+        <div className="relative" style={{
+          width: layout.width,
+          height: layout.height,
+          "--season-card-status-height": `${SEASON_CARD_STATUS_HEIGHT}px`,
+        } as CSSProperties}>
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             {layout.connections.flatMap(({ from, points }) =>
               points.slice(1).map((end, index) => {
@@ -69,7 +73,7 @@ export function SeasonBracketDesktop({ bracket }: { bracket: BracketData }) {
                     className="absolute bg-muted-foreground/50"
                     style={{
                       left: Math.min(start.x, end.x),
-                      top: Math.min(start.y, end.y),
+                      top: Math.min(start.y, end.y) - (start.y === end.y ? 0.5 : 0),
                       width: Math.abs(start.x - end.x) || 1,
                       height: Math.abs(start.y - end.y) || 1,
                     }}

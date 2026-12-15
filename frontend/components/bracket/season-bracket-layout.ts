@@ -1,5 +1,6 @@
-export const SEASON_CARD_WIDTH = 150;
-export const SEASON_CARD_HEIGHT = 74;
+export const SEASON_CARD_WIDTH = 160;
+export const SEASON_CARD_HEIGHT = 100;
+export const SEASON_CARD_STATUS_HEIGHT = 16;
 
 type Point = { x: number; y: number };
 type SeasonBracketLayout = {
@@ -14,7 +15,7 @@ type SeasonBracketLayout = {
 export function getSeasonBracketLayout(): SeasonBracketLayout {
   const padding = 8;
   const columnPitch = SEASON_CARD_WIDTH + 18;
-  const openingPitch = 82;
+  const openingPitch = SEASON_CARD_HEIGHT + 16;
   const firstCardY = 28 + SEASON_CARD_HEIGHT / 2;
   const secondRegionOffset = 8 * openingPitch + 24;
   const cardX = (column: number) => padding + SEASON_CARD_WIDTH / 2 + column * columnPitch;
@@ -49,6 +50,8 @@ export function getSeasonBracketLayout(): SeasonBracketLayout {
   }
   cards.set(1, { x: cardX(5), y: (cards.get(2)!.y + cards.get(3)!.y) / 2 });
 
+  // The footer sits below both teams. Anchor to the middle of their 1 px divider.
+  const dividerOffset = (SEASON_CARD_STATUS_HEIGHT + 1) / 2;
   const connections = [];
   for (const [from, start] of cards) {
     if (from === 1) continue;
@@ -56,14 +59,16 @@ export function getSeasonBracketLayout(): SeasonBracketLayout {
     const end = cards.get(to)!;
     const edge = Math.sign(end.x - start.x) * SEASON_CARD_WIDTH / 2;
     const middle = (start.x + end.x) / 2;
+    const startY = start.y - dividerOffset;
+    const endY = end.y - dividerOffset;
     connections.push({
       from,
       to,
       points: [
-        { x: start.x + edge, y: start.y },
-        { x: middle, y: start.y },
-        { x: middle, y: end.y },
-        { x: end.x - edge, y: end.y },
+        { x: start.x + edge, y: startY },
+        { x: middle, y: startY },
+        { x: middle, y: endY },
+        { x: end.x - edge, y: endY },
       ],
     });
   }
