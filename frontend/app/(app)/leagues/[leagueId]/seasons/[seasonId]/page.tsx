@@ -1,4 +1,6 @@
-import { Bracket } from "@/components/bracket";
+import { loadBracketData } from "@/components/bracket/data";
+import { SeasonBracket } from "@/components/bracket/season-bracket";
+import { getTeamStatuses } from "@/components/bracket/season-results";
 import { ScoreTable } from "@/components/score-table";
 import { TeamList } from "@/components/team-list";
 import { Button } from "@/components/ui/button";
@@ -37,13 +39,17 @@ async function SeasonContent({
   const leagueName =
     (season.league as unknown as { name: string })?.name ?? "League";
   const year =
-    (season.tournament as unknown as { year: number })?.year ?? "Season";
+    (season.tournament as unknown as { year: number })?.year ?? null;
 
-  const { teamListData, playersForFilter } = await fetchTeamListData(
-    supabase,
-    season.tournament_id,
-    season.id,
-  );
+  const [{ teamListData, playersForFilter }, bracket] = await Promise.all([
+    fetchTeamListData(supabase, season.tournament_id, season.id),
+    loadBracketData(season.id, season.tournament_id),
+  ]);
+  const statuses = getTeamStatuses(teamListData.map((team) => team.tournament_team_id), bracket);
+  const teams = teamListData.map((team) => ({
+    ...team,
+    status: statuses.get(team.tournament_team_id),
+  }));
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -65,7 +71,7 @@ async function SeasonContent({
         <h1 className="wrap-anywhere text-2xl font-bold">
           {leagueName}
           <span className="block text-lg font-normal text-muted-foreground">
-            {year}
+            {year ?? "Season"}
           </span>
         </h1>
         <nav aria-label="Season sections" className="flex flex-wrap gap-1 border-b">
@@ -81,14 +87,14 @@ async function SeasonContent({
           <ScoreTable leagueSeasonId={season.id} />
         </section>
         <section id="teams" aria-label="Teams" className="min-w-0 scroll-mt-5">
-          <TeamList teams={teamListData} players={playersForFilter} />
+          <TeamList teams={teams} players={playersForFilter} showTournamentStatus />
         </section>
       </div>
       <section id="bracket" aria-labelledby="bracket-heading" className="min-w-0 scroll-mt-5 space-y-4">
         <h2 id="bracket-heading" className="text-lg font-semibold">
           Bracket
         </h2>
-        <Bracket leagueSeasonId={season.id} tournamentId={season.tournament_id} />
+        <SeasonBracket bracket={bracket} year={year} />
       </section>
     </div>
   );
