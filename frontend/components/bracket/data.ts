@@ -1,10 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 import type { BracketData, TeamInGame } from "./types";
 
-export async function fetchBracketData(
+export async function loadBracketData(
   leagueSeasonId: string,
   tournamentId: string,
-): Promise<BracketData> {
+): Promise<BracketData | null> {
   const supabase = await createClient();
 
   // Fetch all 63 games for this tournament
@@ -18,7 +18,11 @@ export async function fetchBracketData(
     )
     .eq("tournament_id", tournamentId)
     .order("slot");
-  if (gamesError) console.error("Error fetching games:", gamesError);
+  if (gamesError) {
+    console.error("Error fetching games:", gamesError);
+    return null;
+  }
+  if (!games?.length) return {};
 
   // Fetch tournament teams with team names
   const { data: tournamentTeams, error: teamsError } = await supabase
@@ -99,7 +103,7 @@ export async function fetchBracketData(
   }
 
   const bracket: BracketData = {};
-  for (const g of games ?? []) {
+  for (const g of games) {
     bracket[g.slot] = {
       id: g.id,
       slot: g.slot,
