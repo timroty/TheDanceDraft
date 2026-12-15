@@ -2,99 +2,28 @@ import { cn } from "@/lib/utils";
 import { getFinalWinner, isLiveGame } from "./season-results";
 import type { GameData, TeamInGame } from "./types";
 
-function PlayerAvatar({ team, className, fallbackClassName, lazy }: {
-  team: TeamInGame;
-  className: string;
-  fallbackClassName?: string;
-  lazy?: boolean;
-}) {
-  const shape = cn("shrink-0 rounded-full", className);
+function PlayerAvatar({ team }: { team: TeamInGame }) {
+  const shape = "size-5 shrink-0 rounded-full md:size-4";
   if (team.playerProfilePic) {
     return (
       <img
         src={team.playerProfilePic}
         alt=""
-        loading={lazy ? "lazy" : undefined}
+        loading="lazy"
         className={cn(shape, "object-cover")}
       />
     );
   }
 
-  if (!team.playerName) return <div className={shape} aria-hidden="true" />;
+  if (!team.playerName) return null;
   return (
     <div
-      className={cn(shape, "grid place-items-center bg-muted text-[10px] font-medium", fallbackClassName)}
+      className={cn(shape, "grid place-items-center bg-neutral-600 text-[10px] font-medium text-white dark:bg-neutral-400 dark:text-neutral-950")}
       aria-hidden="true"
     >
       {team.playerName.charAt(0).toUpperCase()}
     </div>
   );
-}
-
-function TeamRow({
-  team,
-  isWinner,
-  showScore,
-  showPoints,
-}: {
-  team: TeamInGame | null;
-  isWinner: boolean;
-  showScore: boolean;
-  showPoints: boolean;
-}) {
-  if (!team) {
-    return (
-      <div className="flex items-center gap-2 px-2 py-1.5 text-xs text-muted-foreground">
-        <div className="size-6" />
-        <span className="flex-1">TBD</span>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className={cn(
-        "flex items-start gap-2 px-2 py-1.5 text-xs",
-        isWinner && "font-semibold bg-accent/50",
-        !isWinner && showScore && "text-muted-foreground",
-      )}
-    >
-      <PlayerAvatar team={team} className="mt-0.5 size-6" />
-
-      {/* Text block */}
-      <div className="flex flex-col flex-1 min-w-0">
-        {/* Line 1: player name + score */}
-        <div className="flex items-center justify-between gap-1">
-          <span className="truncate">
-            {team.playerName ?? "—"}
-          </span>
-          {showScore && (
-            <span className="tabular-nums shrink-0">
-              {team.score ?? ""}
-            </span>
-          )}
-        </div>
-        {/* Line 2: seed + team name + points */}
-        <div className="flex items-center justify-between gap-1 text-[10px] text-muted-foreground">
-          <span className="truncate">
-            ({team.seed}) {team.teamName}
-          </span>
-          {showPoints && team.pointsPerWin != null && team.playerName != null && (
-            <span className="shrink-0 tabular-nums">
-              +{team.pointsPerWin} pts
-            </span>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function isTeamWinner(game: GameData, team: "home" | "away"): boolean {
-  if (game.status !== 3) return false;
-  if (game.homeTeam?.score == null || game.awayTeam?.score == null) return false;
-  if (team === "home") return game.homeTeam.score > game.awayTeam.score;
-  return game.awayTeam.score > game.homeTeam.score;
 }
 
 function SeasonTeamRow({ team, won, showPoints }: {
@@ -120,14 +49,7 @@ function SeasonTeamRow({ team, won, showPoints }: {
         {team && (
           <div className="flex min-w-0 items-center gap-1">
             <div className="flex w-6 shrink-0 justify-center md:w-5">
-              {(team.playerName || team.playerProfilePic) && (
-                <PlayerAvatar
-                  team={team}
-                  className="size-5 md:size-4"
-                  fallbackClassName="bg-neutral-600 text-white dark:bg-neutral-400 dark:text-neutral-950"
-                  lazy
-                />
-              )}
+              <PlayerAvatar team={team} />
             </div>
             <span className="truncate" title={team.playerName ?? undefined}>
               {team.playerName ?? "Undrafted"}
@@ -142,7 +64,7 @@ function SeasonTeamRow({ team, won, showPoints }: {
   );
 }
 
-function SeasonGameCard({ game, className }: { game?: GameData; className?: string }) {
+export function GameCard({ game, className }: { game?: GameData; className?: string }) {
   const live = game !== undefined && isLiveGame(game);
   const final = game?.status === 3;
   const winner = game ? getFinalWinner(game) : null;
@@ -164,47 +86,6 @@ function SeasonGameCard({ game, className }: { game?: GameData; className?: stri
         {label && <span className="shrink-0">{label}</span>}
         {displayDetail && <span className="truncate" title={displayDetail}>{displayDetail}</span>}
       </div>
-    </div>
-  );
-}
-
-export function GameCard(props:
-  | { game: GameData; className?: string; presentation?: undefined }
-  | { game?: GameData; className?: string; presentation: "season" }
-) {
-  if (props.presentation === "season") return <SeasonGameCard {...props} />;
-
-  const { game, className } = props;
-  const showScore = game.status >= 2;
-  const gameFinished = game.status === 3;
-  const isInProgress = isLiveGame(game);
-
-  return (
-    <div className={cn(
-      "rounded border border-border bg-card text-card-foreground",
-      isInProgress
-        ? "shadow-[0_0_8px_rgba(239,68,68,0.5)]"
-        : "shadow-xs",
-      className ?? "w-52"
-    )}>
-      <TeamRow
-        team={game.homeTeam}
-        isWinner={isTeamWinner(game, "home")}
-        showScore={showScore}
-        showPoints={gameFinished ? isTeamWinner(game, "home") : true}
-      />
-      <div className="border-t border-border" />
-      <TeamRow
-        team={game.awayTeam}
-        isWinner={isTeamWinner(game, "away")}
-        showScore={showScore}
-        showPoints={gameFinished ? isTeamWinner(game, "away") : true}
-      />
-      {game.detail && (
-        <div className={cn("border-t border-border px-2 py-0.5 text-center text-[10px]", isInProgress ? "text-rose-500" : "text-muted-foreground")}>
-          {game.detail}
-        </div>
-      )}
     </div>
   );
 }

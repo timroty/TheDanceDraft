@@ -93,7 +93,7 @@ export function SeasonBracketDesktop({ bracket }: { bracket: BracketData }) {
               className="absolute -translate-x-1/2 -translate-y-1/2"
               style={{ left: center.x, top: center.y, width: SEASON_CARD_WIDTH, height: SEASON_CARD_HEIGHT }}
             >
-              <GameCard game={bracket[slot]} presentation="season" className="size-full" />
+              <GameCard game={bracket[slot]} className="size-full" />
             </div>
           ))}
         </div>

@@ -118,10 +118,3 @@ export async function loadBracketData(
 
   return bracket;
 }
-
-export async function fetchBracketData(
-  leagueSeasonId: string,
-  tournamentId: string,
-): Promise<BracketData> {
-  return (await loadBracketData(leagueSeasonId, tournamentId)) ?? {};
-}
