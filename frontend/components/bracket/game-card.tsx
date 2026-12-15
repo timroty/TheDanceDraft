@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { getFinalWinner } from "./season-results";
 import type { GameData, TeamInGame } from "./types";
 
 function TeamRow({
@@ -80,7 +81,64 @@ function isTeamWinner(game: GameData, team: "home" | "away"): boolean {
   return game.awayTeam.score > game.homeTeam.score;
 }
 
-export function GameCard({ game, className }: { game: GameData; className?: string }) {
+function SeasonTeamRow({ team, won, showPoints }: {
+  team?: TeamInGame | null;
+  won: boolean;
+  showPoints: boolean;
+}) {
+  return (
+    <div className={cn("flex min-h-7 flex-1 flex-col justify-center border-b px-2", won && "bg-accent font-semibold")}>
+      <div className="flex items-baseline justify-between gap-1 text-sm leading-4 md:text-xs md:leading-[14px]">
+        <span className="truncate" title={team?.teamName}>
+          {team ? `(${team.seed}) ${team.teamName}` : "TBD"}
+        </span>
+        <span className="shrink-0 tabular-nums">{team?.score ?? "—"}</span>
+      </div>
+      <div className="flex justify-between gap-1 text-xs leading-4 text-muted-foreground md:text-[10px] md:leading-3">
+        <span className="truncate" title={team?.playerName ?? undefined}>
+          {team ? team.playerName ?? "Undrafted" : "\u00a0"}
+        </span>
+        {showPoints && team?.playerName && team.pointsPerWin != null && (
+          <span className="shrink-0 tabular-nums">+{team.pointsPerWin} pts</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SeasonGameCard({ game, className }: { game?: GameData; className?: string }) {
+  const live = game?.status === 2;
+  const final = game?.status === 3;
+  const winner = game ? getFinalWinner(game) : null;
+  const detail = game?.detail;
+  const label = live ? "Live" : final ? "Final" : game ? "Scheduled" : "";
+  const displayDetail = detail && detail.toLowerCase() !== label.toLowerCase() ? detail : null;
+
+  return (
+    <div className={cn("flex flex-col overflow-hidden rounded border bg-card text-card-foreground shadow-xs", className)}>
+      {[game?.homeTeam, game?.awayTeam].map((team, index) => {
+        const won = winner !== null && team === winner;
+        return <SeasonTeamRow key={index} team={team} won={won} showPoints={won || !final} />;
+      })}
+      <div className={cn(
+        "flex h-5 shrink-0 items-center gap-1 px-2 text-xs text-muted-foreground md:h-4 md:text-[10px]",
+        live && "font-semibold text-rose-700 dark:text-rose-300",
+      )}>
+        {live && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current motion-safe:animate-pulse" />}
+        {label && <span className="shrink-0">{label}</span>}
+        {displayDetail && <span className="truncate" title={displayDetail}>{displayDetail}</span>}
+      </div>
+    </div>
+  );
+}
+
+export function GameCard(props:
+  | { game: GameData; className?: string; presentation?: undefined }
+  | { game?: GameData; className?: string; presentation: "season" }
+) {
+  if (props.presentation === "season") return <SeasonGameCard {...props} />;
+
+  const { game, className } = props;
   const showScore = game.status >= 2;
   const gameFinished = game.status === 3;
   const isInProgress = game.status !== 1 && game.status !== 3;

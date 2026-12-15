@@ -1,4 +1,4 @@
-import { BracketDesktop } from "./bracket-desktop";
+import { SeasonBracketDesktop } from "./season-bracket-desktop";
 import { BracketMobile } from "./bracket-mobile";
 import type { BracketData } from "./types";
 
@@ -17,7 +17,7 @@ export function SeasonBracket({ bracket }: {
   return (
     <>
       <div className="hidden md:block">
-        <BracketDesktop bracket={bracket} />
+        <SeasonBracketDesktop bracket={bracket} />
       </div>
       <div className="md:hidden">
         <BracketMobile bracket={bracket} />
