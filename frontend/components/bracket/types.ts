@@ -14,7 +14,7 @@ export type GameData = {
   slot: number;
   round: number;
   region: string | null;
-  status: number; // 1=scheduled, 2=in_progress, 3=final
+  status: number; // Raw ESPN status code, including scheduled (1), live (2), final (3) and halftime (23)
   detail: string | null;
   homeTeam: TeamInGame | null;
   awayTeam: TeamInGame | null;

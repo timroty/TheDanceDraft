@@ -112,3 +112,15 @@ test("a completed tournament or unavailable feed ends refresh eligibility", () =
   }, 2026, 2026), false);
   assert.equal(shouldRefreshSeason(null, 2026, 2026), false);
 });
+
+test("a championship at halftime keeps both teams in play and the round refreshing", () => {
+  const bracket = {
+    1: { ...game({ slot: 1, status: 23, scores: [40, 45] }), detail: "Halftime" },
+  };
+  assert.deepEqual(
+    [...getTeamStatuses(["home", "away"], bracket).values()],
+    ["in-play", "in-play"],
+  );
+  assert.equal(getInitialSeasonRound(bracket), 6);
+  assert.equal(shouldRefreshSeason(bracket, null, 2026), true);
+});

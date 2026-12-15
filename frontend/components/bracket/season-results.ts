@@ -2,6 +2,11 @@ import type { BracketData, GameData, TeamInGame } from "./types";
 
 export type TeamStatus = "champion" | "eliminated" | "in-play" | "unavailable";
 
+export function isLiveGame(game: GameData): boolean {
+  // The score feed stores raw ESPN codes, including halftime and overtime.
+  return game.status !== 1 && game.status !== 3;
+}
+
 export function getFinalWinner(game: GameData): TeamInGame | null {
   const { homeTeam, awayTeam } = game;
   if (game.status !== 3 || homeTeam?.score == null || awayTeam?.score == null ||
@@ -31,7 +36,7 @@ export function getTeamStatuses(
       if (game.round > (latest.get(id)?.round ?? 0)) {
         latest.set(id, {
           round: game.round,
-          inPlay: game.status === 1 || game.status === 2 || won,
+          inPlay: game.status === 1 || isLiveGame(game) || won,
         });
       }
     }
@@ -56,7 +61,7 @@ export function getInitialSeasonRound(bracket: BracketData): number {
   if (bracket[1] && getFinalWinner(bracket[1])) return 6;
 
   const games = Object.values(bracket).sort((a, b) => a.round - b.round);
-  return games.find((game) => game.status === 2)?.round ??
+  return games.find(isLiveGame)?.round ??
     games.find(isKnownScheduledGame)?.round ?? 1;
 }
 
@@ -68,6 +73,6 @@ export function shouldRefreshSeason(
   if (!bracket || (bracket[1] && getFinalWinner(bracket[1]))) return false;
 
   return Object.values(bracket).some((game) =>
-    game.status === 2 || (tournamentYear === currentYear && isKnownScheduledGame(game)),
+    isLiveGame(game) || (tournamentYear === currentYear && isKnownScheduledGame(game)),
   );
 }

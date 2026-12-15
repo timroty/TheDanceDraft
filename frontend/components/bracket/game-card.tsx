@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { getFinalWinner } from "./season-results";
+import { getFinalWinner, isLiveGame } from "./season-results";
 import type { GameData, TeamInGame } from "./types";
 
 function TeamRow({
@@ -107,7 +107,7 @@ function SeasonTeamRow({ team, won, showPoints }: {
 }
 
 function SeasonGameCard({ game, className }: { game?: GameData; className?: string }) {
-  const live = game?.status === 2;
+  const live = game !== undefined && isLiveGame(game);
   const final = game?.status === 3;
   const winner = game ? getFinalWinner(game) : null;
   const detail = game?.detail;
@@ -141,7 +141,7 @@ export function GameCard(props:
   const { game, className } = props;
   const showScore = game.status >= 2;
   const gameFinished = game.status === 3;
-  const isInProgress = game.status !== 1 && game.status !== 3;
+  const isInProgress = isLiveGame(game);
 
   return (
     <div className={cn(
