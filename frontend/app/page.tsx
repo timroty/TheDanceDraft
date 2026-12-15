@@ -125,17 +125,14 @@ export default function Home() {
               </div>
             </div>
           </div>
+
+          <div className="mt-6 flex justify-center">
+            <Button asChild size="lg">
+              <Link href="/auth/sign-up">Sign up <span aria-hidden="true">↗</span></Link>
+            </Button>
+          </div>
         </div>
       </section>
-
-      <footer className="border-t bg-muted">
-        <div className={`${styles.frame} flex flex-wrap items-center justify-between gap-3 py-5`}>
-          <p className="font-semibold">Ready for draft day?</p>
-          <Button asChild size="lg">
-            <Link href="/auth/sign-up">Sign up <span aria-hidden="true">↗</span></Link>
-          </Button>
-        </div>
-      </footer>
     </main>
   );
 }
